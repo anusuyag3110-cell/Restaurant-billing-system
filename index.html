@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Restaurant Billing System</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🍽️ Restaurant Billing System</h1>
+            <nav>
+                <button class="nav-btn active" onclick="showSection('menu')">Menu</button>
+                <button class="nav-btn" onclick="showSection('cart')">Cart</button>
+                <button class="nav-btn" onclick="showSection('manage')">Manage Menu</button>
+                <button class="nav-btn" onclick="showSection('reports')">Sales Report</button>
+            </nav>
+        </header>
+
+        <!-- Menu Section -->
+        <section id="menu-section" class="section active">
+            <h2>Menu</h2>
+            <div class="menu-grid" id="menu-grid">
+                <!-- Menu items will be dynamically loaded here -->
+            </div>
+        </section>
+
+        <!-- Cart & Billing Section -->
+        <section id="cart-section" class="section">
+            <div class="cart-container">
+                <div class="cart-items">
+                    <h2>Cart</h2>
+                    <div id="cart-list">
+                        <p class="empty-cart">Your cart is empty</p>
+                    </div>
+                    <div class="cart-total">
+                        <h3>Total: ₹<span id="cart-total">0.00</span></h3>
+                    </div>
+                </div>
+                <div class="billing-section">
+                    <h2>Billing</h2>
+                    <div class="bill-details" id="bill-details">
+                        <div class="bill-item header">
+                            <span>Item</span>
+                            <span>Qty</span>
+                            <span>Price</span>
+                        </div>
+                        <div id="bill-items"></div>
+                        <div class="bill-total">
+                            <strong>Total: ₹<span id="bill-total">0.00</span></strong>
+                        </div>
+                    </div>
+                    <div class="payment-summary">
+                        <div class="summary-row">
+                            <span>Total Due</span>
+                            <strong>₹<span id="summary-total">0.00</span></strong>
+                        </div>
+                        <div class="summary-row">
+                            <label for="amount-paid">Amount Paid</label>
+                            <input type="number" id="amount-paid" min="0" step="0.01" placeholder="Enter amount" oninput="updateBalanceSummary()">
+                        </div>
+                        <div class="summary-row">
+                            <span>Balance / Change</span>
+                            <strong>₹<span id="summary-balance">0.00</span></strong>
+                        </div>
+                        <p id="balance-note" class="balance-note">Enter paid amount to see balance.</p>
+                    </div>
+                    <div class="billing-actions">
+                        <button class="btn btn-primary" onclick="handlePayNow()">Pay Now (QR Code)</button>
+                        <button class="btn btn-secondary" onclick="printBill()">Print Bill</button>
+                        <button class="btn btn-danger" onclick="clearCart()">Clear Cart</button>
+                    </div>
+                    <div id="qr-code-container" style="display: none; margin-top: 20px; text-align: center;">
+                        <canvas id="qr-code"></canvas>
+                        <p>Scan to Pay</p>
+                        <div id="payment-link" class="payment-link"></div>
+                        <img id="qr-code-image" class="qr-code-image" alt="Payment QR" style="display: none;">
+                        <a id="qr-download-btn" class="download-link disabled" aria-disabled="true" download="payment-qr.png">Download QR Image</a>
+                    </div>
+                    <div class="qr-locker">
+                        <h3>Secure QR Scanner Locker (Boss Settings)</h3>
+                        <p>Boss can unlock with a password to set the official payment QR image from the gallery.</p>
+                        <button class="btn btn-outline" onclick="openQrLocker()">Open QR Settings</button>
+                        <div id="qr-locker-content" class="qr-locker-content">
+                            <img id="qr-scanner-image" alt="Verified QR scanner" loading="lazy">
+                            <a id="qr-download-link" class="download-link disabled" target="_blank" rel="noopener" aria-disabled="true" download="restaurant-qr.png">Download QR Image</a>
+                            <div class="qr-locker-controls">
+                                <p>Set QR from gallery (boss only):</p>
+                                <input type="file" id="qr-image-file" accept="image/*" onchange="handleQrImageUpload(event)">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Manage Menu Section -->
+        <section id="manage-section" class="section">
+            <h2>Manage Menu</h2>
+            <div class="manage-container">
+                <div class="add-item-form">
+                    <h3>Add/Edit Menu Item</h3>
+                    <form id="menu-form" onsubmit="saveMenuItem(event)">
+                        <input type="hidden" id="item-id">
+                        <div class="form-group">
+                            <label>Item Name:</label>
+                            <input type="text" id="item-name" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Price (₹):</label>
+                            <input type="number" id="item-price" step="0.01" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Image URL:</label>
+                            <input type="url" id="item-image" placeholder="https://example.com/image.jpg">
+                        </div>
+                        <div class="form-group">
+                            <label>Description:</label>
+                            <textarea id="item-description" rows="3"></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Save Item</button>
+                        <button type="button" class="btn btn-secondary" onclick="resetForm()">Reset</button>
+                    </form>
+                </div>
+                <div class="menu-list-manage">
+                    <h3>Current Menu Items</h3>
+                    <div id="manage-menu-list">
+                        <!-- Menu items for management will be loaded here -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Sales Report Section -->
+        <section id="reports-section" class="section">
+            <h2>Monthly Sales Report</h2>
+            <div class="report-controls">
+                <label>Select Month:</label>
+                <input type="month" id="report-month" onchange="generateReport()">
+            </div>
+            <div class="report-summary">
+                <div class="summary-card">
+                    <h3>Total Sales</h3>
+                    <p class="amount">₹<span id="total-sales">0.00</span></p>
+                </div>
+                <div class="summary-card">
+                    <h3>Total Orders</h3>
+                    <p class="amount"><span id="total-orders">0</span></p>
+                </div>
+                <div class="summary-card">
+                    <h3>Average Order Value</h3>
+                    <p class="amount">₹<span id="avg-order">0.00</span></p>
+                </div>
+            </div>
+            <div class="report-details">
+                <h3>Order Details</h3>
+                <div id="report-orders">
+                    <p>No orders found for selected month</p>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <div id="qr-locker-modal" class="modal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeQrLocker()" aria-label="Close">&times;</button>
+            <h3>Verify Password</h3>
+            <p>Only authorized staff can unlock the QR scanner image.</p>
+            <form id="qr-password-form" onsubmit="verifyQrPassword(event)">
+                <input type="password" id="qr-password" placeholder="Enter password" required>
+                <button type="submit" class="btn btn-primary full-width">Unlock</button>
+                <p id="qr-password-error" class="error-text"></p>
+            </form>
+            <p class="password-hint">Hint: 123</p>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
+
